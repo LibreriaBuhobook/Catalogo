@@ -1,7 +1,36 @@
-window.BARRIOS = [
-  "Medellín",
-  "Belén", "Laureles", "Estadio", "Poblado", "Envigado", "Sabaneta",
-  "Itagüí", "La América", "Buenos Aires", "Manrique", "Aranjuez",
-  "Castilla", "Robledo", "Popular", "Santa Cruz", "Villa Hermosa",
-  "Bello", "Copacabana", "Girardota", "Barbosa", "Caldas"
+// Lista de barrios y municipios para domicilios.
+// Extraída de https://www.sweetnat.info/ (arreglo deliveryZones de su script.js).
+window.BARRIOS_BUHOBOOKS = [
+  'Riomar', 'Altamira', 'Altos de Riomar', 'Altos del Limón', 'Andalucía', 'El Limoncito',
+  'La Playa', 'Las Flores', 'Puerta Dorada', 'Santa Mónica', 'San Vicente', 'San Salvador',
+  'Siape', 'Villa Carolina', 'Villa del Este', 'Villa Santos', 'Villa Campestre',
+  'Las Tres Ave María', 'El Poblado', 'La Floresta', 'San Marino', 'Barrio Abajo',
+  'Altos del Prado', 'Barlovento', 'Bellavista', 'Boston', 'Campo Alegre', 'Centro',
+  'Ciudad Jardín', 'El Golf', 'El Prado', 'El Recreo', 'El Rosario', 'El Tabor',
+  'Granadillo', 'La Campiña', 'La Concepción', 'La Cumbre', 'Delicias', 'Las Delicias',
+  'Las Mercedes', 'Los Alpes', 'Los Jobos', 'Los Nogales', 'Miramar', 'Modelo',
+  'Montecristo', 'Nuevo Horizonte', 'Paraíso', 'Porvenir', 'San Francisco', 'Santa Ana',
+  'Villa Country', 'Villanueva', 'Zona Franca', 'Zona Industrial Vía 40', 'Buenos Aires',
+  'Carrizal', 'Cevillar', 'Ciudadela 20 de Julio', 'El Santuario', 'Kennedy', 'La Sierra',
+  'La Sierrita', 'Las Américas', 'Las Cayenas', 'Las Gardenias', 'Las Granjas',
+  'Los Girasoles', 'San Luis', 'Santa María', 'Santo Domingo (Metropolitana)',
+  'Sevilla Real', 'Siete de Abril', 'Sinaí', 'Veinte de Julio', 'Villa San Carlos',
+  'Villa San Pedro', 'Villa Sevilla', 'Villa Valery', 'Los Continentes', 'Alfonso López',
+  'Bernardo Hoyos', 'Buena Esperanza', 'California', 'Caribe Verde', 'Carlos Meisel',
+  'Ciudad Modesto', 'Cordialidad', 'Cuchilla de Villate', 'El Bosque', 'El Carmen',
+  'El Edén', 'El Pueblo', 'El Romance', 'El Rubí', 'El Silencio', 'El Valle',
+  'Evaristo Sourdis', 'La Ceiba', 'La Esmeralda', 'La Florida', 'La Gloria',
+  'La Libertad', 'La Manga', 'La Paz', 'La Pradera', 'Las Malvinas', 'Las Terrazas',
+  'Lipaya', 'Los Andes', 'Los Ángeles I, II y III', 'Los Olivos I y II', 'Los Pinos',
+  'Los Rosales', 'Lucero', 'Me Quejo', 'Nueva Colombia', 'Nueva Granada', 'Olaya',
+  'Pinar del Río', 'Por Fin', 'Pumarejo', 'San Felipe', 'San Isidro',
+  'San Pedro Alejandrino', 'Santo Domingo (Sur Occidente)', 'Siete de Agosto',
+  'Villa del Rosario', 'Villa Flor', 'Villas de la Cordialidad', 'Villas de San Pablo',
+  'Bellarena', 'Boyacá', 'Chiquinquirá', 'El Campito', 'El Limón', 'El Milagro',
+  'El Parque', 'José Antonio Galán', 'La Alboraya', 'La Chinita', 'La Luz',
+  'La Magdalena', 'La Unión', 'La Victoria', 'Las Dunas', 'Las Nieves', 'Las Palmas',
+  'Las Palmeras', 'Los Laureles', 'Los Trupillos', 'Moderno', 'Montes', 'Pasadena',
+  'Rebolo', 'San José', 'San Nicolás', 'San Roque', 'Santa Helena', 'Simón Bolívar',
+  'Tayrona', 'Universal I y II', 'Villa Blanca', 'Villa del Carmen', 'Soledad (Todos)',
+  'Puerto Colombia', 'Galapa', 'Mallorquín', 'Alameda del Río'
 ];

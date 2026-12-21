@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BuhoBooks | Librería</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FDF5E6;
+      --bg-card: #FFFFFF;
+      --bg-card-soft: #FFF9F3;
+      --orange: #E8491D;
+      --orange-dark: #C93711;
+      --orange-light: rgba(232, 73, 29, 0.12);
+      --orange-glow: rgba(232, 73, 29, 0.22);
+      --text-dark: #2D2014;
+      --text-mid: #685B50;
+      --text-soft: #7D6E60;
+      --border: rgba(232, 73, 29, 0.18);
+      --shadow: 0 16px 34px rgba(77, 43, 22, 0.12);
+      --whatsapp: #25D366;
+      --instagram: #E4405F;
+      --facebook: #1877F2;
+      --tiktok: #000000;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg-cream);
+      background-image: url('BuhoBooks/Fondo.svg');
+      background-size: 420px;
+      background-repeat: repeat;
+      color: var(--text-dark);
+      display: flex;
+      justify-content: center;
+      padding: 32px 18px 54px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: rgba(253, 245, 230, 0.72);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 460px);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(2px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 26px 22px 22px;
+      text-align: center;
+    }
+
+    .avatar-wrap {
+      width: 134px;
+      height: 134px;
+      margin: 0 auto 16px;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .avatar-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 3px solid var(--orange);
+      animation: pulse 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.72; }
+    }
+
+    .avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 4px solid rgba(255,255,255,0.85);
+      background: #fff;
+      box-shadow: 0 10px 25px rgba(232,73,29,0.18);
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--orange-light);
+      color: var(--orange);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: 'Fredoka', sans-serif;
+      font-size: clamp(2.1rem, 5vw, 2.8rem);
+      line-height: 1;
+      color: var(--orange);
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--text-mid);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .description {
+      margin: 12px auto 0;
+      max-width: 320px;
+      color: var(--text-soft);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      padding: 0 18px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 800;
+      border: 2px solid transparent;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn.primary {
+      background: var(--orange);
+      color: #fff;
+      box-shadow: 0 12px 22px rgba(232,73,29,0.22);
+    }
+
+    .btn.primary:hover {
+      background: var(--orange-dark);
+    }
+
+    .btn.secondary {
+      background: #fff;
+      color: var(--orange);
+      border-color: rgba(232,73,29,0.28);
+    }
+
+    .benefits {
+      padding: 18px 18px 12px;
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .benefit {
+      background: var(--bg-card-soft);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px 10px 14px;
+      text-align: center;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .benefit .icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(232,73,29,0.08);
+      font-size: 1.5rem;
+    }
+
+    .benefit strong {
+      display: block;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: var(--text-dark);
+    }
+
+    .links-box {
+      padding: 18px 18px 20px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.3rem;
+      color: var(--orange);
+      text-align: center;
+    }
+
+    .social-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .social-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: var(--text-dark);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .social-link:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(41, 24, 13, 0.08);
+    }
+
+    .social-link.whatsapp:hover { border-color: rgba(37,211,102,0.5); }
+    .social-link.instagram:hover { border-color: rgba(228,64,95,0.5); }
+    .social-link.facebook:hover { border-color: rgba(24,119,242,0.5); }
+    .social-link.tiktok:hover { border-color: rgba(0,0,0,0.45); }
+
+    .social-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .social-link.whatsapp .social-icon { background: rgba(37,211,102,0.12); }
+    .social-link.instagram .social-icon { background: rgba(228,64,95,0.12); }
+    .social-link.facebook .social-icon { background: rgba(24,119,242,0.12); }
+    .social-link.tiktok .social-icon { background: rgba(0,0,0,0.08); }
+
+    .social-icon img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    .social-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .social-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .social-subtitle {
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .arrow {
+      font-size: 1.3rem;
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+
+    .footer-tools {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .mini-link {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(255,255,255,0.8);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 18px rgba(68,41,27,0.06);
+      transition: transform 0.2s ease;
+    }
+
+    .mini-link:hover { transform: translateY(-2px); }
+
+    .mini-link img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding-bottom: 4px;
+    }
+
+    .footer span { color: var(--orange); }
+
+    .share-btn {
+      width: 100%;
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      border: none;
+      border-radius: 999px;
+      background: var(--orange);
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 12px 22px rgba(232,73,29,0.25);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .share-btn:hover {
+      background: var(--orange-dark);
+      transform: translateY(-2px);
+    }
+
+    .share-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: #fff;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--text-dark);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 420px) {
+      body { padding-left: 12px; padding-right: 12px; }
+      .hero { padding-left: 16px; padding-right: 16px; }
+      .benefits-grid { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="card hero">
+      <div class="avatar-wrap">
+        <div class="avatar-ring"></div>
+        <div class="avatar">
+          <img src="BuhoBooks/Perfil.svg" alt="BuhoBooks logo">
+        </div>
+      </div>
+
+      <div class="eyebrow">🦉 Librería colombiana</div>
+      <h1>BuhoBooks</h1>
+      <p class="subtitle">Tu librería de confianza en Colombia</p>
+      <p class="description">Encuentra tus próximos libros favoritos, regalos y novedades con atención rápida y entrega a todo el país.</p>
+
+      <div class="actions">
+        <a class="btn primary" href="https://wa.me/573000449696" target="_blank" rel="noreferrer">Pedir por WhatsApp</a>
+        <a class="btn secondary" href="https://wa.me/c/573000449696" target="_blank" rel="noreferrer">Ver catálogo</a>
+      </div>
+    </section>
+
+    <section class="card benefits">
+      <div class="benefits-grid">
+        <div class="benefit">
+          <div class="icon">📦</div>
+          <strong>Envíos a todo Colombia</strong>
+        </div>
+
+        <div class="benefit">
+          <div class="icon">📚</div>
+          <strong>Libros para todos los gustos</strong>
+        </div>
+
+        <div class="benefit">
+          <div class="icon">🦉</div>
+          <strong>Atención cercana y confiable</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card links-box">
+      <h2 class="section-title">Síguenos</h2>
+
+      <div class="social-list">
+        <a class="social-link whatsapp" href="https://wa.me/573000449696" target="_blank" rel="noreferrer">
+          <div class="social-icon">
+            <img src="BuhoBooks/whatsapp-icon.svg" alt="WhatsApp">
+          </div>
+          <div class="social-meta">
+            <div class="social-title">WhatsApp</div>
+            <div class="social-subtitle">Haz tu pedido por mensaje</div>
+          </div>
+          <span class="arrow">→</span>
+        </a>
+
+        <a class="social-link instagram" href="https://www.instagram.com/libreria_buhobooks/" target="_blank" rel="noreferrer">
+          <div class="social-icon">
+            <img src="BuhoBooks/instagram-icon.svg" alt="Instagram">
+          </div>
+          <div class="social-meta">
+            <div class="social-title">Instagram</div>
+            <div class="social-subtitle">@libreria_buhobooks</div>
+          </div>
+          <span class="arrow">→</span>
+        </a>
+
+        <a class="social-link facebook" href="https://www.facebook.com/share/1RxWvGSDhU/" target="_blank" rel="noreferrer">
+          <div class="social-icon">
+            <img src="BuhoBooks/facebook-icon.svg" alt="Facebook">
+          </div>
+          <div class="social-meta">
+            <div class="social-title">Facebook</div>
+            <div class="social-subtitle">Librería BuhoBooks</div>
+          </div>
+          <span class="arrow">→</span>
+        </a>
+
+        <a class="social-link tiktok" href="https://www.tiktok.com/@libreriabuhobooks?lang=es-419" target="_blank" rel="noreferrer">
+          <div class="social-icon">
+            <img src="BuhoBooks/tiktok-icon-light (1).svg" alt="TikTok">
+          </div>
+          <div class="social-meta">
+            <div class="social-title">TikTok</div>
+            <div class="social-subtitle">@libreriabuhobooks</div>
+          </div>
+          <span class="arrow">→</span>
+        </a>
+      </div>
+
+      <button class="share-btn" onclick="compartirPerfil()">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>
+        </svg>
+        Compartir perfil
+      </button>
+    </section>
+
+    <section class="card links-box" style="padding-top: 16px; padding-bottom: 14px;">
+      <div class="footer-tools">
+        <a href="https://wa.me/573000449696" class="mini-link" target="_blank" rel="noreferrer" title="WhatsApp">
+          <img src="BuhoBooks/whatsapp-icon.svg" alt="WhatsApp">
+        </a>
+        <a href="https://www.instagram.com/libreria_buhobooks/" class="mini-link" target="_blank" rel="noreferrer" title="Instagram">
+          <img src="BuhoBooks/instagram-icon.svg" alt="Instagram">
+        </a>
+        <a href="https://www.facebook.com/share/1RxWvGSDhU/" class="mini-link" target="_blank" rel="noreferrer" title="Facebook">
+          <img src="BuhoBooks/facebook-icon.svg" alt="Facebook">
+        </a>
+        <a href="https://www.tiktok.com/@libreriabuhobooks?lang=es-419" class="mini-link" target="_blank" rel="noreferrer" title="TikTok">
+          <img src="BuhoBooks/tiktok-icon-light (1).svg" alt="TikTok">
+        </a>
+      </div>
+
+      <p class="footer">Hecho con 🦉 por <span>BuhoBooks</span></p>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">✅ ¡Enlace copiado!</div>
+
+  <script>
+    function compartirPerfil() {
+      const url = window.location.href;
+      if (navigator.share) {
+        navigator.share({
+          title: 'BuhoBooks - Tu librería de confianza',
+          text: '🦉📚 Mira la librería BuhoBooks y encuentra tu próximo libro favorito.',
+          url: url
+        }).catch(() => copiarAlPortapapeles(url));
+      } else {
+        copiarAlPortapapeles(url);
+      }
+    }
+
+    function copiarAlPortapapeles(url) {
+      navigator.clipboard.writeText(url).then(() => mostrarToast()).catch(() => {
+        const input = document.createElement('input');
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        mostrarToast();
+      });
+    }
+
+    function mostrarToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
