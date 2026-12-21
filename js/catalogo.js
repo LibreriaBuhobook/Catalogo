@@ -619,6 +619,7 @@
   function buildBook(sec) {
     var batchSize = getBatchSize();
     var visibleBooks = sec.libros.slice(0, batchSize);
+    var totalPages = Math.ceil(sec.libros.length / batchSize);
     var cards = visibleBooks.map(function (libro) {
       return buildProductCard(libro, sec.nombre, sec.id);
     }).join('');
@@ -626,11 +627,18 @@
     return (
       '<div class="book-shell catalog-list" data-section="' + escapeHtml(sec.id) + '" data-visible-count="' + visibleBooks.length + '">' +
         '<div class="products-grid">' + cards + '</div>' +
-        (sec.libros.length > batchSize
-          ? '<button type="button" class="load-more-btn" data-load-more="' + escapeHtml(sec.id) + '">' +
-              '<span>Ver más libros</span>' +
-              '<span class="load-more-count">Mostrar ' + Math.min(batchSize, sec.libros.length - batchSize) + ' más</span>' +
-            '</button>'
+        (totalPages > 1
+          ? '<nav class="pagination-controls" aria-label="Páginas de ' + escapeHtml(sec.nombre) + '">' +
+              '<button type="button" class="page-arrow prev" data-page-prev aria-label="Página anterior" disabled>' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>' +
+                '<span>Anterior</span>' +
+              '</button>' +
+              '<span class="pagination-status" aria-live="polite">Página 1 de ' + totalPages + '</span>' +
+              '<button type="button" class="page-arrow next" data-page-next aria-label="Página siguiente">' +
+                '<span>Siguiente</span>' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>' +
+              '</button>' +
+            '</nav>'
           : '') +
       '</div>'
     );
@@ -693,8 +701,11 @@
       var sectionId = shell.getAttribute('data-section');
       var section = data.secciones.find(function (item) { return item.id === sectionId; });
       var grid = shell.querySelector('.products-grid');
-      var moreButton = shell.querySelector('[data-load-more]');
-      var visibleCount = parseInt(shell.getAttribute('data-visible-count'), 10) || 0;
+      var prevButton = shell.querySelector('[data-page-prev]');
+      var nextButton = shell.querySelector('[data-page-next]');
+      var pageStatus = shell.querySelector('.pagination-status');
+      var pageSize = getBatchSize();
+      var currentPage = 0;
       if (!section || !grid) return;
 
       function hydrateImages() {
@@ -705,47 +716,41 @@
         });
       }
 
-      function updateMoreButton() {
-        if (!moreButton) return;
-        var remaining = section.libros.length - visibleCount;
-        moreButton.hidden = remaining <= 0;
-        if (remaining > 0) {
-          moreButton.querySelector('.load-more-count').textContent =
-            'Mostrar ' + Math.min(getBatchSize(), remaining) + ' más';
-        }
-      }
-
-      function appendBatch() {
-        var nextCount = Math.min(visibleCount + getBatchSize(), section.libros.length);
-        var cards = section.libros.slice(visibleCount, nextCount).map(function (libro) {
+      function renderPage(page, scrollToGrid) {
+        var totalPages = Math.ceil(section.libros.length / pageSize);
+        currentPage = Math.max(0, Math.min(totalPages - 1, page));
+        var start = currentPage * pageSize;
+        var cards = section.libros.slice(start, start + pageSize).map(function (libro) {
           return buildProductCard(libro, section.nombre, section.id);
         }).join('');
-        grid.insertAdjacentHTML('beforeend', cards);
-        visibleCount = nextCount;
-        shell.setAttribute('data-visible-count', String(visibleCount));
-        updateMoreButton();
-      }
-
-      function showMore() {
-        appendBatch();
+        grid.innerHTML = cards;
+        shell.setAttribute('data-visible-count', String(Math.min(start + pageSize, section.libros.length)));
+        if (prevButton) prevButton.disabled = currentPage === 0;
+        if (nextButton) nextButton.disabled = currentPage >= totalPages - 1;
+        if (pageStatus) pageStatus.textContent = 'Página ' + (currentPage + 1) + ' de ' + totalPages;
         hydrateImages();
+        if (scrollToGrid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      if (moreButton) moreButton.addEventListener('click', showMore);
-      updateMoreButton();
+      if (prevButton) prevButton.addEventListener('click', function () { renderPage(currentPage - 1, true); });
+      if (nextButton) nextButton.addEventListener('click', function () { renderPage(currentPage + 1, true); });
 
       bookControllers[sectionId] = {
-        goTo: function (pageIndex) {
-          var targetCount = Math.min(section.libros.length, (pageIndex + 1) * getBatchSize());
-          while (visibleCount < targetCount) appendBatch();
-          hydrateImages();
-        },
-        getPage: function () { return Math.floor((visibleCount - 1) / getBatchSize()); },
+        goTo: function (pageIndex) { renderPage(pageIndex, false); },
+        getPage: function () { return currentPage; },
         preload: hydrateImages
       };
 
       if (imageObserver) imageObserver.observe(shell);
       else hydrateImages();
+
+      window.addEventListener('resize', function () {
+        var nextPageSize = getBatchSize();
+        if (nextPageSize === pageSize) return;
+        var firstVisibleIndex = currentPage * pageSize;
+        pageSize = nextPageSize;
+        renderPage(Math.floor(firstVisibleIndex / pageSize), false);
+      });
     });
   }
 
