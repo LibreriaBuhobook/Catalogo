@@ -608,7 +608,7 @@
             '<button type="button" class="btn-cart' + (inCart ? ' is-added' : '') + '" data-add-id="' + escapeHtml(id) + '" data-title="' + escapeHtml(libro.titulo) + '" data-author="' + escapeHtml(libro.autor) + '" data-price="' + escapeHtml(precio) + '" data-cover="' + escapeHtml(cover) + '" aria-pressed="' + (inCart ? 'true' : 'false') + '" aria-label="' + (inCart ? 'Agregado al carrito: ' : 'Agregar al carrito: ') + escapeHtml(libro.titulo) + '">' +
               '<svg class="btn-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-13z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>' +
               '<svg class="btn-cart-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' +
-              '<span class="btn-cart-label">' + (inCart ? 'Agregado' : 'Agregar al carrito') + '</span>' +
+              '<span class="btn-cart-label">' + (inCart ? 'Agregado' : 'Agregar') + '</span>' +
             '</button>' +
           '</div>' +
         '</div>' +
