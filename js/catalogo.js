@@ -729,6 +729,18 @@
   function setupBooks() {
     bookControllers = {};
     var shells = catalogRoot.querySelectorAll('.book-shell');
+    // Adelantamos la descarga para que las portadas estén listas al llegar a la sección.
+    var imageObserver = typeof window.IntersectionObserver === 'function'
+      ? new IntersectionObserver(function (entries, observer) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var controller = bookControllers[entry.target.getAttribute('data-section')];
+            if (!controller) return;
+            controller.preload();
+            observer.unobserve(entry.target);
+          });
+        }, { rootMargin: '1600px 0px' })
+      : null;
 
     shells.forEach(function (shell) {
       var sectionId = shell.getAttribute('data-section');
@@ -740,6 +752,7 @@
       var totalPages = dots.length;
       var totalSheets = sheets.length;
       var currentPage = 0; // 0-based page index
+      var shouldHydrateImages = !imageObserver;
 
       function isMobileMode() {
         return window.matchMedia('(max-width: 980px)').matches;
@@ -753,7 +766,10 @@
           var img = imgs[i];
           if (img.getAttribute('src')) continue;
           var src = img.getAttribute('data-src');
-          if (src) img.setAttribute('src', src);
+          if (src) {
+            img.loading = imageObserver ? 'eager' : 'lazy';
+            img.setAttribute('src', src);
+          }
         }
       }
 
@@ -795,7 +811,7 @@
           });
         }
 
-        hydrateImages();
+        if (shouldHydrateImages) hydrateImages();
 
         dots.forEach(function (dot, i) {
           var active = i === currentPage;
@@ -893,7 +909,15 @@
 
       render();
       if (sectionId) {
-        bookControllers[sectionId] = { goTo: goTo, getPage: function () { return currentPage; } };
+        bookControllers[sectionId] = {
+          goTo: goTo,
+          getPage: function () { return currentPage; },
+          preload: function () {
+            shouldHydrateImages = true;
+            hydrateImages();
+          }
+        };
+        if (imageObserver) imageObserver.observe(shell);
       }
     });
   }
