@@ -370,7 +370,7 @@
       btn.classList.toggle('is-added', inCart);
       btn.setAttribute('aria-pressed', inCart ? 'true' : 'false');
       var label = btn.querySelector('.btn-cart-label');
-      if (label) label.textContent = inCart ? 'Agregado' : 'Agregar al carrito';
+      if (label) label.textContent = inCart ? 'Agregado' : 'Agregar';
     });
   }
 
