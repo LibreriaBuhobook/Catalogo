@@ -6,13 +6,18 @@
   if (!data || !data.secciones) return;
 
   var WA = data.whatsapp || '573000449696';
-  var PER_PAGE = 4; // 4 libros por hoja
   var STORAGE_KEY = 'buhobooks_cart';
 
   var navRoot = document.getElementById('sectionNav');
   var catalogRoot = document.getElementById('catalogRoot');
 
   /* ---------- Utilidades ---------- */
+  function getBatchSize() {
+    if (window.matchMedia('(max-width: 680px)').matches) return 4;
+    if (window.matchMedia('(max-width: 980px)').matches) return 6;
+    return 8;
+  }
+
   function waLink(titulo, autor) {
     var msg = 'Hola BuhoBooks, me interesa el libro "' + titulo + '" de ' + autor + '. ¿Me das más información?';
     return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
@@ -24,12 +29,6 @@
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
-  }
-
-  function chunk(arr, size) {
-    var out = [];
-    for (var i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-    return out;
   }
 
   function escapeHtml(str) {
@@ -49,13 +48,7 @@
     'Boulevard',
     'A través de mi ventana',
     'El alquimista',
-    '1984',
-    'Habitos Atomicos',
-    'Padre Rico Padre Pobre',
-    'Cien años de soledad',
-    'It Eso',
-    'Twisted Love',
-    'La hipótesis del amor'
+    '1984'
   ];
 
   var HERO_COVER_PALETTES = [
@@ -623,67 +616,22 @@
     );
   }
 
-  function buildPageInner(pageItems, seccionNombre, secId, pageNumber, totalPages) {
-    var cards = pageItems.map(function (libro) {
-      return buildProductCard(libro, seccionNombre, secId);
+  function buildBook(sec) {
+    var batchSize = getBatchSize();
+    var visibleBooks = sec.libros.slice(0, batchSize);
+    var cards = visibleBooks.map(function (libro) {
+      return buildProductCard(libro, sec.nombre, sec.id);
     }).join('');
 
-    var empty = '';
-    var missing = PER_PAGE - pageItems.length;
-    for (var i = 0; i < missing; i++) {
-      empty += '<div class="product-card product-card--ghost" aria-hidden="true" style="visibility:hidden"></div>';
-    }
-
     return (
-      '<div class="page-inner">' +
-        '<div class="page-top">' +
-          '<span class="page-section-name">' + escapeHtml(seccionNombre) + '</span>' +
-          '<span class="page-count">Página ' + pageNumber + ' de ' + totalPages + '</span>' +
-        '</div>' +
-        '<div class="products-grid">' + cards + empty + '</div>' +
-        '<div class="page-num">— ' + pageNumber + ' —</div>' +
-      '</div>'
-    );
-  }
-
-  function buildBook(sec) {
-    var pages = chunk(sec.libros, PER_PAGE);
-    var totalPages = pages.length;
-
-    // Una hoja física por página: al girar la hoja se ve la siguiente (4 libros).
-    var sheetsHtml = '';
-    for (var p = 0; p < totalPages; p++) {
-      var pageHtml = buildPageInner(pages[p], sec.nombre, sec.id, p + 1, totalPages);
-      sheetsHtml +=
-        '<div class="sheet" data-sheet="' + p + '">' +
-          '<div class="sheet-face sheet-front">' + pageHtml + '</div>' +
-        '</div>';
-    }
-
-    var dotsHtml = '';
-    for (var d = 0; d < totalPages; d++) {
-      dotsHtml += '<button type="button" class="dot-btn' + (d === 0 ? ' active' : '') + '" data-page="' + d + '" aria-label="Ir a la página ' + (d + 1) + '" aria-pressed="' + (d === 0 ? 'true' : 'false') + '"></button>';
-    }
-
-    return (
-      '<div class="book-shell" data-section="' + escapeHtml(sec.id) + '">' +
-        '<div class="book-viewport">' +
-          '<div class="book" id="book-' + escapeHtml(sec.id) + '">' + sheetsHtml + '</div>' +
-        '</div>' +
-        '<div class="book-controls">' +
-          '<button type="button" class="page-arrow prev" aria-label="Página anterior">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>' +
-            'Anterior' +
-          '</button>' +
-          '<div class="page-indicator">' +
-            '<div class="page-dots" aria-label="Páginas">' + dotsHtml + '</div>' +
-            '<span class="page-status"><span class="current-page">1</span> / ' + totalPages + '</span>' +
-          '</div>' +
-          '<button type="button" class="page-arrow next" aria-label="Página siguiente">' +
-            'Siguiente' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>' +
-          '</button>' +
-        '</div>' +
+      '<div class="book-shell catalog-list" data-section="' + escapeHtml(sec.id) + '" data-visible-count="' + visibleBooks.length + '">' +
+        '<div class="products-grid">' + cards + '</div>' +
+        (sec.libros.length > batchSize
+          ? '<button type="button" class="load-more-btn" data-load-more="' + escapeHtml(sec.id) + '">' +
+              '<span>Ver más libros</span>' +
+              '<span class="load-more-count">Mostrar ' + Math.min(batchSize, sec.libros.length - batchSize) + ' más</span>' +
+            '</button>'
+          : '') +
       '</div>'
     );
   }
@@ -729,7 +677,6 @@
   function setupBooks() {
     bookControllers = {};
     var shells = catalogRoot.querySelectorAll('.book-shell');
-    // Adelantamos la descarga para que las portadas estén listas al llegar a la sección.
     var imageObserver = typeof window.IntersectionObserver === 'function'
       ? new IntersectionObserver(function (entries, observer) {
           entries.forEach(function (entry) {
@@ -744,181 +691,61 @@
 
     shells.forEach(function (shell) {
       var sectionId = shell.getAttribute('data-section');
-      var sheets = Array.prototype.slice.call(shell.querySelectorAll('.sheet'));
-      var prevBtn = shell.querySelector('.page-arrow.prev');
-      var nextBtn = shell.querySelector('.page-arrow.next');
-      var dots = Array.prototype.slice.call(shell.querySelectorAll('.dot-btn'));
-      var statusCurrent = shell.querySelector('.current-page');
-      var totalPages = dots.length;
-      var totalSheets = sheets.length;
-      var currentPage = 0; // 0-based page index
-      var shouldHydrateImages = !imageObserver;
-
-      function isMobileMode() {
-        return window.matchMedia('(max-width: 980px)').matches;
-      }
-
-      // Solo cargamos la página actual y sus vecinas: el resto de hojas se
-      // superponen en el viewport, así que loading="lazy" no bastaría por sí solo.
-      function hydrateSheet(sheet) {
-        var imgs = sheet.querySelectorAll('img[data-src]');
-        for (var i = 0; i < imgs.length; i++) {
-          var img = imgs[i];
-          if (img.getAttribute('src')) continue;
-          var src = img.getAttribute('data-src');
-          if (src) {
-            img.loading = imageObserver ? 'eager' : 'lazy';
-            img.setAttribute('src', src);
-          }
-        }
-      }
+      var section = data.secciones.find(function (item) { return item.id === sectionId; });
+      var grid = shell.querySelector('.products-grid');
+      var moreButton = shell.querySelector('[data-load-more]');
+      var visibleCount = parseInt(shell.getAttribute('data-visible-count'), 10) || 0;
+      if (!section || !grid) return;
 
       function hydrateImages() {
-        if (totalSheets <= 2) {
-          sheets.forEach(hydrateSheet);
-          return;
-        }
-        sheets.forEach(function (sheet, i) {
-          if (Math.abs(i - currentPage) <= 1) hydrateSheet(sheet);
+        shell.querySelectorAll('img.cover-real[data-src]').forEach(function (img) {
+          img.loading = 'eager';
+          img.src = img.getAttribute('data-src');
+          img.removeAttribute('data-src');
         });
       }
 
-      function setZ() {
-        // La hoja actual queda encima; las siguientes, debajo en orden; las pasadas, giradas.
-        sheets.forEach(function (sheet, i) {
-          sheet.style.zIndex = String(100 + (totalSheets - i));
-        });
-      }
-
-      function render() {
-        if (isMobileMode()) {
-          sheets.forEach(function (sheet, i) {
-            var isOwner = i === currentPage;
-            sheet.classList.toggle('is-current', isOwner);
-            sheet.classList.remove('is-flipped', 'turning');
-            sheet.style.zIndex = '';
-            var front = sheet.querySelector('.sheet-front');
-            if (front) front.style.display = isOwner ? '' : 'none';
-          });
-        } else {
-          sheets.forEach(function (sheet, i) {
-            // Las hojas ya pasadas quedan giradas (invisibles); la actual y las siguientes, visibles.
-            sheet.classList.toggle('is-flipped', i < currentPage);
-            sheet.classList.toggle('is-current', false);
-            var front = sheet.querySelector('.sheet-front');
-            if (front) front.style.display = '';
-            setZ();
-          });
-        }
-
-        if (shouldHydrateImages) hydrateImages();
-
-        dots.forEach(function (dot, i) {
-          var active = i === currentPage;
-          dot.classList.toggle('active', active);
-          dot.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-        if (statusCurrent) statusCurrent.textContent = String(currentPage + 1);
-        prevBtn.disabled = currentPage === 0;
-        nextBtn.disabled = currentPage >= totalPages - 1;
-      }
-
-      var turningTimer = null;
-
-      function goTo(page) {
-        var next = Math.max(0, Math.min(totalPages - 1, page));
-        if (next === currentPage) return;
-        var from = currentPage;
-
-        currentPage = next;
-        render();
-
-        if (!isMobileMode()) {
-          // Gira la hoja que sale (avanzar) o la que vuelve (retroceder).
-          var turningIndex = next > from ? from : next;
-          var turningSheet = sheets[turningIndex];
-          sheets.forEach(function (s) { s.classList.remove('turning'); });
-          if (turningSheet) {
-            clearTimeout(turningTimer);
-            turningSheet.style.zIndex = String(100 + totalSheets + 10);
-            // forzar reflow para que la transición arranque desde el estado anterior
-            void turningSheet.offsetWidth;
-            turningSheet.classList.add('turning');
-            turningTimer = setTimeout(function () {
-              turningSheet.classList.remove('turning');
-              turningSheet.style.zIndex = String(100 + (totalSheets - turningIndex));
-            }, 950);
-          }
+      function updateMoreButton() {
+        if (!moreButton) return;
+        var remaining = section.libros.length - visibleCount;
+        moreButton.hidden = remaining <= 0;
+        if (remaining > 0) {
+          moreButton.querySelector('.load-more-count').textContent =
+            'Mostrar ' + Math.min(getBatchSize(), remaining) + ' más';
         }
       }
 
-      prevBtn.addEventListener('click', function () { goTo(currentPage - 1); });
-      nextBtn.addEventListener('click', function () { goTo(currentPage + 1); });
-
-      dots.forEach(function (dot) {
-        dot.addEventListener('click', function () {
-          var p = parseInt(dot.getAttribute('data-page'), 10);
-          if (!isNaN(p)) goTo(p);
-        });
-      });
-
-      // Swipe support
-      var startX = null;
-      var startY = null;
-      var viewport = shell.querySelector('.book-viewport');
-      viewport.addEventListener('touchstart', function (e) {
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        startX = e.changedTouches[0].clientX;
-        startY = e.changedTouches[0].clientY;
-      }, { passive: true });
-      viewport.addEventListener('touchend', function (e) {
-        if (startX === null || !e.changedTouches || !e.changedTouches.length) return;
-        var dx = e.changedTouches[0].clientX - startX;
-        var dy = e.changedTouches[0].clientY - startY;
-        startX = null; startY = null;
-        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
-        if (dx < 0) goTo(currentPage + 1);
-        else goTo(currentPage - 1);
-      }, { passive: true });
-
-      var resizeTimer = null;
-      var lastMode = isMobileMode();
-
-      // Tras el zoom, Chrome deja mosaicos 3D sin repintar (cuadros en blanco).
-      // Ocultar y restaurar el viewport un frame fuerza la reconstrucción de capas.
-      function refreshAfterZoom() {
-        var vp = shell.querySelector('.book-viewport');
-        if (!vp) return;
-        vp.style.display = 'none';
-        var restore = function () { vp.style.display = ''; };
-        requestAnimationFrame(function () { requestAnimationFrame(restore); });
-        setTimeout(restore, 300); // seguridad si el navegador limita los rAF
+      function appendBatch() {
+        var nextCount = Math.min(visibleCount + getBatchSize(), section.libros.length);
+        var cards = section.libros.slice(visibleCount, nextCount).map(function (libro) {
+          return buildProductCard(libro, section.nombre, section.id);
+        }).join('');
+        grid.insertAdjacentHTML('beforeend', cards);
+        visibleCount = nextCount;
+        shell.setAttribute('data-visible-count', String(visibleCount));
+        updateMoreButton();
       }
 
-      window.addEventListener('resize', function () {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function () {
-          var mode = isMobileMode();
-          if (mode !== lastMode) {
-            lastMode = mode;
-            render();
-          }
-          if (!isMobileMode()) refreshAfterZoom();
-        }, 160);
-      });
-
-      render();
-      if (sectionId) {
-        bookControllers[sectionId] = {
-          goTo: goTo,
-          getPage: function () { return currentPage; },
-          preload: function () {
-            shouldHydrateImages = true;
-            hydrateImages();
-          }
-        };
-        if (imageObserver) imageObserver.observe(shell);
+      function showMore() {
+        appendBatch();
+        hydrateImages();
       }
+
+      if (moreButton) moreButton.addEventListener('click', showMore);
+      updateMoreButton();
+
+      bookControllers[sectionId] = {
+        goTo: function (pageIndex) {
+          var targetCount = Math.min(section.libros.length, (pageIndex + 1) * getBatchSize());
+          while (visibleCount < targetCount) appendBatch();
+          hydrateImages();
+        },
+        getPage: function () { return Math.floor((visibleCount - 1) / getBatchSize()); },
+        preload: hydrateImages
+      };
+
+      if (imageObserver) imageObserver.observe(shell);
+      else hydrateImages();
     });
   }
 
@@ -937,7 +764,7 @@
             id: slug(sec.id + '-' + libro.titulo + '-' + libro.autor),
             titulo: libro.titulo,
             sectionId: sec.id,
-            pageIndex: Math.floor(index / PER_PAGE)
+            pageIndex: Math.floor(index / getBatchSize())
           });
         }
       });
@@ -993,7 +820,7 @@
     var sectionEl = document.getElementById('section-' + sectionId);
     if (sectionEl) sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    // Cambiar a la página correcta del libro (flipbook)
+    // Mostrar el grupo de libros que contiene el resultado.
     var ctrl = bookControllers[sectionId];
     if (ctrl && typeof ctrl.goTo === 'function') {
       ctrl.goTo(pageIndex);
