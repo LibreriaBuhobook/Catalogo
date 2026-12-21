@@ -1,0 +1,237 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BuhoBooks | Catálogo</title>
+  <meta name="description" content="Catálogo de BuhoBooks. Descubre libros de romance, finanzas, superación personal y más. Pide fácil por WhatsApp.">
+  <link rel="icon" type="image/png" href="LOGO%20REDONDO%20%20-%20copia.png">
+  <link rel="apple-touch-icon" href="LOGO%20REDONDO%20%20-%20copia.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/catalogo.css">
+  <link rel="preload" as="image" type="image/webp" href="assets/portadas_webp/022_alas_de_sangre.webp" fetchpriority="high">
+  <script defer src="js/productos.js"></script>
+  <script defer src="js/barrios.js"></script>
+  <script defer src="js/catalogo.js"></script>
+</head>
+<body>
+  <div class="page-bg" aria-hidden="true"></div>
+
+  <div class="site">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="BuhoBooks inicio">
+        <span class="brand-mark">
+          <img src="LOGO%20REDONDO%20%20-%20copia.png" alt="Logo de BuhoBooks">
+        </span>
+        <span class="brand-name">
+          <span class="brand-title">BuhoBooks</span>
+          <span class="brand-sub">Tu librería de confianza</span>
+        </span>
+      </a>
+
+      <div class="nav-search">
+        <div class="search-wrap">
+          <div class="search-field">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <input id="catalogSearch" class="search-input" type="search" placeholder="Busca por título, autor, género o letra..." autocomplete="off" spellcheck="false" aria-label="Buscar libros por título, autor, género o letra">
+            <button type="button" class="search-clear" id="searchClear" aria-label="Limpiar búsqueda" title="Limpiar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+            <div class="search-suggestions" id="searchSuggestions" role="listbox" aria-label="Sugerencias"></div>
+          </div>
+          <p class="search-status" id="searchStatus" aria-live="polite">Escribe para buscar un libro</p>
+        </div>
+      </div>
+
+      <div class="category-nav-wrap">
+        <button type="button" class="category-nav-arrow category-nav-prev" id="categoryPrev" aria-label="Mostrar categorías anteriores" title="Categorías anteriores" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <nav class="main-nav" id="mainNav" aria-label="Navegación principal">
+          <!-- categorías generadas por JS desde el Excel -->
+        </nav>
+        <button type="button" class="category-nav-arrow category-nav-next" id="categoryNext" aria-label="Mostrar más categorías" title="Más categorías">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <button type="button" class="nav-link nav-cart-btn top-cart-btn" id="cartToggle" aria-haspopup="dialog" aria-controls="cartDrawer" aria-expanded="false">
+        <svg class="cart-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 6h15l-1.5 9h-13z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
+        </svg>
+        <span class="cart-btn-text">Carrito</span>
+        <span class="cart-badge" id="cartBadge" aria-label="0 libros en el carrito">0</span>
+      </button>
+    </header>
+
+    <main>
+      <section class="hero card">
+        <p class="eyebrow">🦉 Catálogo BuhoBooks</p>
+        <h1>Encuentra tu próxima <span class="hl">gran lectura</span></h1>
+        <div class="hero-note">
+          <span class="dot"></span>
+          <span>Envíos a toda Colombia · Atención cercana por WhatsApp</span>
+        </div>
+        <div class="hero-bestsellers" id="heroBestsellers" aria-label="Los más vendidos"></div>
+      </section>
+
+      <div id="catalogRoot" class="catalog-root" aria-live="polite">
+        <!-- secciones generadas por JS -->
+      </div>
+    </main>
+
+    <footer class="footer card">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <img src="assets/Perfil.svg" alt="BuhoBooks" class="footer-logo">
+          <div>
+            <p class="footer-name">BuhoBooks</p>
+            <p class="footer-tag">Librería colombiana · Envíos a todo el país</p>
+          </div>
+        </div>
+        <div class="footer-social">
+          <a class="mini-link" href="https://wa.me/573000449696" target="_blank" rel="noreferrer" title="WhatsApp" aria-label="WhatsApp">
+            <img src="assets/whatsapp-icon.svg" alt="">
+          </a>
+          <a class="mini-link" href="https://www.instagram.com/libreria_buhobooks/" target="_blank" rel="noreferrer" title="Instagram" aria-label="Instagram">
+            <img src="assets/instagram-icon.svg" alt="">
+          </a>
+          <a class="mini-link" href="https://www.facebook.com/share/1RxWvGSDhU/" target="_blank" rel="noreferrer" title="Facebook" aria-label="Facebook">
+            <img src="assets/facebook-icon.svg" alt="">
+          </a>
+          <a class="mini-link" href="https://www.tiktok.com/@libreriabuhobooks?lang=es-419" target="_blank" rel="noreferrer" title="TikTok" aria-label="TikTok">
+            <img src="assets/tiktok-icon.svg" alt="">
+          </a>
+        </div>
+      </div>
+      <p class="footer-copy">Hecho con 🦉 por <span>BuhoBooks</span></p>
+    </footer>
+  </div>
+
+  <button type="button" class="wa-float cart-fab" id="cartFab" aria-label="Abrir carrito" aria-haspopup="dialog" aria-controls="cartDrawer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6 6h15l-1.5 9h-13z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/>
+    </svg>
+    <span class="cart-fab-badge" id="cartFabBadge">0</span>
+  </button>
+
+  <!-- Carrito -->
+  <div class="cart-overlay" id="cartOverlay" aria-hidden="true"></div>
+  <aside class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cartTitle">
+    <div class="cart-drawer-head">
+      <div>
+        <p class="cart-kicker">Tu selección</p>
+        <h2 class="cart-title" id="cartTitle">Carrito</h2>
+      </div>
+      <button type="button" class="cart-close" id="cartClose" aria-label="Cerrar carrito">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="cart-body" id="cartItems">
+      <!-- items por JS -->
+    </div>
+
+    <div class="cart-footer">
+      <div class="cart-totals">
+        <div class="cart-total-row">
+          <span>Total de libros</span>
+          <strong id="cartCount">0</strong>
+        </div>
+        <div class="cart-total-row cart-subtotal-row">
+          <span>Subtotal</span>
+          <strong id="cartSubtotal">$0</strong>
+        </div>
+      </div>
+
+      <p class="cart-empty-msg" id="cartEmptyCheckoutMsg" role="alert"></p>
+      <button type="button" class="btn btn-primary cart-checkout" id="cartCheckout">
+        <img class="btn-icon" src="assets/whatsapp-icon.svg" alt="" aria-hidden="true">
+        Pedir por WhatsApp
+      </button>
+      <button type="button" class="cart-clear" id="cartClear">Vaciar carrito</button>
+    </div>
+  </aside>
+
+
+
+  <!-- Visor de portada -->
+  <div class="image-modal" id="imageModal" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Portada del libro">
+    <img id="imageModalImg" src="" alt="">
+  </div>
+
+  <!-- Modal de datos de entrega (obligatorio antes de pedir) -->
+  <div class="checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="checkoutModalTitle">
+    <div class="checkout-modal-card">
+      <div class="checkout-modal-head">
+        <div>
+          <p class="cart-kicker">Último paso</p>
+          <h2 class="delivery-title" id="checkoutModalTitle">Tus datos de entrega</h2>
+        </div>
+        <button type="button" class="checkout-modal-close" id="checkoutClose" aria-label="Cerrar formulario">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <p class="checkout-modal-hint">Completa tus datos para enviar el pedido por WhatsApp.</p>
+
+      <div class="checkout-modal-body">
+        <div class="field">
+          <label class="field-label" for="deliveryName">Nombre completo <span class="req">*</span></label>
+          <input class="field-input" id="deliveryName" name="name" type="text" placeholder="¿Cómo te llamamos?" autocomplete="name" required>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="deliveryPhone">Número de celular <span class="req">*</span></label>
+          <input class="field-input" id="deliveryPhone" name="phone" type="tel" placeholder="300 000 0000" autocomplete="tel" inputmode="tel" required>
+        </div>
+
+        <div class="field field-hp" aria-hidden="true">
+          <label class="field-label" for="deliveryWebsite">Sitio web (no llenar)</label>
+          <input class="field-input" id="deliveryWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="field field-autocomplete">
+          <label class="field-label" for="deliveryArea">Barrio o Municipio <span class="req">*</span></label>
+          <input class="field-input" id="deliveryArea" name="area" type="text" placeholder="Escribe o elige tu barrio o municipio..." autocomplete="off" required aria-autocomplete="list" aria-expanded="false" aria-controls="barriosList">
+          <div class="barrios-suggestions" id="barriosList" role="listbox" aria-label="Barrios y municipios"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="deliveryAddress">Dirección de entrega <span class="req">*</span></label>
+          <input class="field-input" id="deliveryAddress" name="address" type="text" placeholder="Calle, carrera, apartamento..." autocomplete="street-address" required>
+        </div>
+
+        <p class="delivery-note">📍 El costo del domicilio te lo confirmamos en el chat de WhatsApp.</p>
+
+        <div class="field">
+          <label class="field-label" for="deliveryNote">Nota especial <span class="opt">(opcional)</span></label>
+          <textarea class="field-input field-textarea" id="deliveryNote" name="note" rows="2" placeholder="Ej: Entregar en portería, horario, etc."></textarea>
+        </div>
+
+        <p class="form-error" id="cartFormError" role="alert" aria-live="polite"></p>
+      </div>
+
+      <div class="checkout-modal-actions">
+        <button type="button" class="btn btn-primary checkout-confirm" id="checkoutConfirm">
+          <img class="btn-icon" src="assets/whatsapp-icon.svg" alt="" aria-hidden="true">
+          Enviar pedido
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
+
+
+
+
+
+
+
