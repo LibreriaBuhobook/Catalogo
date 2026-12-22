@@ -7,8 +7,10 @@
 
   var WA = data.whatsapp || '573000449696';
   var STORAGE_KEY = 'buhobooks_cart';
+  var activeCategoryId = null;
+  var activeAuthor = null;
+  var renderedSections = data.secciones;
 
-  var navRoot = document.getElementById('sectionNav');
   var catalogRoot = document.getElementById('catalogRoot');
 
   /* ---------- Utilidades ---------- */
@@ -16,11 +18,6 @@
     if (window.matchMedia('(max-width: 680px)').matches) return 4;
     if (window.matchMedia('(max-width: 980px)').matches) return 6;
     return 8;
-  }
-
-  function waLink(titulo, autor) {
-    var msg = 'Hola BuhoBooks, me interesa el libro "' + titulo + '" de ' + autor + '. ¿Me das más información?';
-    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
   }
 
   function slug(str) {
@@ -66,6 +63,18 @@
       var libros = data.secciones[s].libros || [];
       for (var b = 0; b < libros.length; b++) {
         if (libros[b].titulo === title) return libros[b];
+      }
+    }
+    return null;
+  }
+
+  function findCatalogBookEntry(title) {
+    for (var s = 0; s < data.secciones.length; s++) {
+      var libros = data.secciones[s].libros || [];
+      for (var b = 0; b < libros.length; b++) {
+        if (libros[b].titulo === title) {
+          return { libro: libros[b], seccion: data.secciones[s] };
+        }
       }
     }
     return null;
@@ -120,18 +129,41 @@
     if (!root) return;
 
     var items = BEST_SELLERS.map(function (title, i) {
-      var book = findCatalogBook(title);
+      var entry = findCatalogBookEntry(title);
+      var book = entry ? entry.libro : null;
+      var section = entry ? entry.seccion : null;
       var displayTitle = book ? book.titulo : title;
       var fallback = heroCoverDataUri(displayTitle, i);
       var src = (book && book.cover) ? book.cover : fallback;
+      var author = book ? book.autor : '';
+      var precio = book ? (book.precio || 'Consúltalo') : 'Consúltalo';
+      var id = section
+        ? slug(section.id + '-' + displayTitle + '-' + author)
+        : slug('bestseller-' + displayTitle + '-' + author);
+      var inCart = cartHas(id);
 
-      return '<button type="button" class="bestseller-cover cover-clickable"' +
-        ' data-view-src="' + escapeHtml(src) + '"' +
-        ' data-view-title="' + escapeHtml(displayTitle) + '"' +
-        ' aria-label="Ver portada de ' + escapeHtml(displayTitle) + '">' +
-          '<img src="' + escapeHtml(src) + '" data-fallback="' + escapeHtml(fallback) + '" alt="Portada de ' + escapeHtml(displayTitle) + '"' +
-            ' width="300" height="400" decoding="async"' + (i === 0 ? ' fetchpriority="high"' : '') + '>' +
-        '</button>';
+      return '<article class="bestseller-card">' +
+        '<button type="button" class="bestseller-cover cover-clickable"' +
+          ' data-view-src="' + escapeHtml(src) + '"' +
+          ' data-view-title="' + escapeHtml(displayTitle) + '"' +
+          ' aria-label="Ver portada de ' + escapeHtml(displayTitle) + '">' +
+            '<img src="' + escapeHtml(src) + '" data-fallback="' + escapeHtml(fallback) + '" alt="Portada de ' + escapeHtml(displayTitle) + '"' +
+              ' width="300" height="400" decoding="async"' + (i === 0 ? ' fetchpriority="high"' : '') + '>' +
+        '</button>' +
+        '<h3 class="bestseller-title">' + escapeHtml(displayTitle) + '</h3>' +
+        '<p class="bestseller-price"><span class="discount-badge">5% DTO.</span><span>' + escapeHtml(precio) + '</span></p>' +
+        '<button type="button" class="btn-cart bestseller-add' + (inCart ? ' is-added' : '') + '"' +
+          ' data-add-id="' + escapeHtml(id) + '"' +
+          ' data-title="' + escapeHtml(displayTitle) + '"' +
+          ' data-author="' + escapeHtml(author) + '"' +
+          ' data-price="' + escapeHtml(precio) + '"' +
+          ' data-cover="' + escapeHtml(src) + '"' +
+          ' aria-pressed="' + (inCart ? 'true' : 'false') + '" aria-label="' + (inCart ? 'Agregado al carrito: ' : 'Agregar al carrito: ') + escapeHtml(displayTitle) + '">' +
+            '<svg class="btn-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-13z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>' +
+            '<svg class="btn-cart-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' +
+            '<span class="btn-cart-label">' + (inCart ? 'Agregado' : 'Agregar') + '</span>' +
+        '</button>' +
+      '</article>';
     }).join('');
 
     root.innerHTML = '<h2 class="bestsellers-title">Los más vendidos</h2>' +
@@ -363,7 +395,10 @@
   }
 
   function syncProductButtons() {
-    var buttons = catalogRoot.querySelectorAll('[data-add-id]');
+    var heroRoot = document.getElementById('heroBestsellers');
+    var buttons = [];
+    if (catalogRoot) buttons = buttons.concat(Array.prototype.slice.call(catalogRoot.querySelectorAll('[data-add-id]')));
+    if (heroRoot) buttons = buttons.concat(Array.prototype.slice.call(heroRoot.querySelectorAll('[data-add-id]')));
     buttons.forEach(function (btn) {
       var id = btn.getAttribute('data-add-id');
       var inCart = cartHas(id);
@@ -561,8 +596,38 @@
     var nav = document.getElementById('mainNav');
     if (!nav) return;
     nav.innerHTML = data.secciones.map(function (sec) {
-      return '<a href="#section-' + escapeHtml(sec.id) + '" class="nav-link">' + escapeHtml(sec.nombre) + '</a>';
+      return '<a href="#section-' + escapeHtml(sec.id) + '" class="nav-link" data-category-id="' + escapeHtml(sec.id) + '">' + escapeHtml(sec.nombre) + '</a>';
     }).join('');
+  }
+
+  function syncCategoryNavigation(categoryId, allSelected) {
+    var allButton = document.getElementById('showAllCategories');
+    var nav = document.getElementById('mainNav');
+    if (allButton) {
+      allButton.classList.toggle('is-active', allSelected);
+      allButton.setAttribute('aria-pressed', allSelected ? 'true' : 'false');
+    }
+    if (!nav) return;
+    Array.prototype.forEach.call(nav.querySelectorAll('.nav-link'), function (link) {
+      var selected = link.getAttribute('data-category-id') === categoryId;
+      link.classList.toggle('is-active', selected);
+      if (selected) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  function setBestSellersHidden(hidden) {
+    var bestSellers = document.getElementById('heroBestsellers');
+    if (bestSellers) bestSellers.classList.toggle('is-search-hidden', hidden);
+  }
+
+  function resetSearchFilter() {
+    activeAuthor = null;
+    activeCategoryId = null;
+    syncCategoryNavigation(null, true);
+    setBestSellersHidden(false);
+    renderCatalog();
+    setupBooks();
   }
 
   function updateSearchStatus(message, isError) {
@@ -576,10 +641,12 @@
     var precio = libro.precio || 'Consúltalo';
     var isConsultar = precio.toLowerCase().indexOf('cons') === 0;
     var precioLabel = 'Precio';
-    var priceHtml = isConsultar ? '' :
+    var priceHtml =
       '<div class="product-price-wrap">' +
+        (isConsultar ? '' :
         '<span class="price-label">' + precioLabel + '</span>' +
-        '<p class="product-price">' + escapeHtml(precio) + '</p>' +
+        '<p class="product-price">' + escapeHtml(precio) + '</p>') +
+        '<span class="discount-badge">5% DTO.</span>' +
       '</div>';
     var id = slug(secId + '-' + libro.titulo + '-' + libro.autor);
     var cover = libro.cover || 'assets/Perfil.svg';
@@ -597,10 +664,9 @@
         '</div>';
 
     return (
-      '<article class="product-card">' +
+      '<article class="product-card" data-book-id="' + escapeHtml(id) + '">' +
         coverHtml +
         '<div class="product-info">' +
-          '<p class="product-tag">' + escapeHtml(seccionNombre) + '</p>' +
           '<h3 class="product-title" title="' + escapeHtml(libro.titulo) + '">' + escapeHtml(libro.titulo) + '</h3>' +
           '<p class="product-author">' + escapeHtml(libro.autor) + '</p>' +
           '<div class="product-bottom">' +
@@ -619,7 +685,6 @@
   function buildBook(sec) {
     var batchSize = getBatchSize();
     var visibleBooks = sec.libros.slice(0, batchSize);
-    var totalPages = Math.ceil(sec.libros.length / batchSize);
     var cards = visibleBooks.map(function (libro) {
       return buildProductCard(libro, sec.nombre, sec.id);
     }).join('');
@@ -627,13 +692,13 @@
     return (
       '<div class="book-shell catalog-list" data-section="' + escapeHtml(sec.id) + '" data-visible-count="' + visibleBooks.length + '">' +
         '<div class="products-grid">' + cards + '</div>' +
-        (totalPages > 1
+        (sec.libros.length > visibleBooks.length
           ? '<nav class="pagination-controls" aria-label="Páginas de ' + escapeHtml(sec.nombre) + '">' +
               '<button type="button" class="page-arrow prev" data-page-prev aria-label="Página anterior" disabled>' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>' +
                 '<span>Anterior</span>' +
               '</button>' +
-              '<span class="pagination-status" aria-live="polite">Página 1 de ' + totalPages + '</span>' +
+              '<span class="pagination-status" aria-live="polite">Página 1 de ' + Math.ceil(sec.libros.length / batchSize) + '</span>' +
               '<button type="button" class="page-arrow next" data-page-next aria-label="Página siguiente">' +
                 '<span>Siguiente</span>' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>' +
@@ -644,8 +709,10 @@
     );
   }
 
-  function renderCatalog() {
-    catalogRoot.innerHTML = data.secciones.map(function (sec) {
+  function renderCatalog(sectionsOverride) {
+    var sections = sectionsOverride || data.secciones;
+    renderedSections = sections;
+    catalogRoot.innerHTML = sections.map(function (sec) {
       return (
         '<section class="catalog-section card" id="section-' + escapeHtml(sec.id) + '">' +
           '<div class="section-head">' +
@@ -662,8 +729,71 @@
     }).join('');
   }
 
+  function applyCategoryFilter(categoryId) {
+    activeCategoryId = categoryId === 'all' ? null : categoryId;
+    activeAuthor = null;
+    syncCategoryNavigation(activeCategoryId, !activeCategoryId);
+    if (!activeCategoryId) {
+      renderCatalog();
+    } else {
+      var section = data.secciones.find(function (sec) { return sec.id === activeCategoryId; });
+      renderCatalog(section ? [section] : []);
+    }
+    setupBooks();
+    updateSearchStatus(activeCategoryId
+      ? 'Mostrando solo la categoría ' + (data.secciones.find(function (sec) { return sec.id === activeCategoryId; }) || {}).nombre
+      : 'Escribe para buscar un libro');
+  }
+
+  function filterCatalogByAuthor(author, selectedBook) {
+    var seen = {};
+    var matchingSections = [];
+    var count = 0;
+    var selectedEntry = null;
+    var selectedKey = selectedBook
+      ? normalizeText(selectedBook.titulo) + '|' + normalizeText(selectedBook.autor || author)
+      : '';
+    data.secciones.forEach(function (sec) {
+      var books = [];
+      sec.libros.forEach(function (libro) {
+        if (normalizeText(libro.autor) === normalizeText(author)) {
+          var key = normalizeText(libro.titulo) + '|' + normalizeText(libro.autor);
+          if (selectedBook && key === selectedKey && selectedBook.sectionId && sec.id !== selectedBook.sectionId) return;
+          if (!seen[key]) {
+            seen[key] = true;
+            books.push(libro);
+            count++;
+            if (key === selectedKey) {
+              selectedEntry = { sectionId: sec.id, bookIndex: books.length - 1 };
+            }
+          }
+        }
+      });
+      if (books.length) {
+        matchingSections.push({
+          id: sec.id,
+          nombre: sec.nombre,
+          icono: sec.icono,
+          descripcion: sec.descripcion,
+          libros: books
+        });
+      }
+    });
+
+    activeAuthor = author;
+    activeCategoryId = null;
+    syncCategoryNavigation(null, false);
+    setBestSellersHidden(true);
+    renderCatalog(matchingSections);
+    setupBooks();
+    updateSearchStatus(count
+      ? 'Mostrando ' + count + (count === 1 ? ' libro de ' : ' libros de ') + author
+      : 'No encontramos libros de ' + author, !count);
+    return selectedEntry;
+  }
+
   function bindAddToCart() {
-    catalogRoot.addEventListener('click', function (e) {
+    function handleAddClick(e) {
       var btn = e.target.closest('[data-add-id]');
       if (!btn) return;
       var id = btn.getAttribute('data-add-id');
@@ -679,7 +809,11 @@
         precio: btn.getAttribute('data-price') || 'Consúltalo',
         cover: btn.getAttribute('data-cover') || 'assets/Perfil.svg'
       });
-    });
+    }
+
+    catalogRoot.addEventListener('click', handleAddClick);
+    var heroRoot = document.getElementById('heroBestsellers');
+    if (heroRoot) heroRoot.addEventListener('click', handleAddClick);
   }
 
   function setupBooks() {
@@ -699,12 +833,12 @@
 
     shells.forEach(function (shell) {
       var sectionId = shell.getAttribute('data-section');
-      var section = data.secciones.find(function (item) { return item.id === sectionId; });
+      var section = renderedSections.find(function (item) { return item.id === sectionId; });
       var grid = shell.querySelector('.products-grid');
       var prevButton = shell.querySelector('[data-page-prev]');
       var nextButton = shell.querySelector('[data-page-next]');
       var pageStatus = shell.querySelector('.pagination-status');
-      var pageSize = getBatchSize();
+      var batchSize = getBatchSize();
       var currentPage = 0;
       if (!section || !grid) return;
 
@@ -716,28 +850,33 @@
         });
       }
 
-      function renderPage(page, scrollToGrid) {
-        var totalPages = Math.ceil(section.libros.length / pageSize);
+      function renderPage(page) {
+        var totalPages = Math.ceil(section.libros.length / batchSize);
         currentPage = Math.max(0, Math.min(totalPages - 1, page));
-        var start = currentPage * pageSize;
-        var cards = section.libros.slice(start, start + pageSize).map(function (libro) {
+        var start = currentPage * batchSize;
+        var cards = section.libros.slice(start, start + batchSize).map(function (libro) {
           return buildProductCard(libro, section.nombre, section.id);
         }).join('');
         grid.innerHTML = cards;
-        shell.setAttribute('data-visible-count', String(Math.min(start + pageSize, section.libros.length)));
+        shell.setAttribute('data-visible-count', String(Math.min(start + batchSize, section.libros.length)));
         if (prevButton) prevButton.disabled = currentPage === 0;
         if (nextButton) nextButton.disabled = currentPage >= totalPages - 1;
         if (pageStatus) pageStatus.textContent = 'Página ' + (currentPage + 1) + ' de ' + totalPages;
         hydrateImages();
-        if (scrollToGrid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      if (prevButton) prevButton.addEventListener('click', function () { renderPage(currentPage - 1, true); });
-      if (nextButton) nextButton.addEventListener('click', function () { renderPage(currentPage + 1, true); });
+      if (prevButton) prevButton.addEventListener('click', function () { renderPage(currentPage - 1); });
+      if (nextButton) nextButton.addEventListener('click', function () { renderPage(currentPage + 1); });
 
       bookControllers[sectionId] = {
-        goTo: function (pageIndex) { renderPage(pageIndex, false); },
-        getPage: function () { return currentPage; },
+        reveal: function (bookIndex) {
+          renderPage(Math.floor(bookIndex / batchSize));
+          var book = section.libros[bookIndex];
+          var bookId = slug(section.id + '-' + book.titulo + '-' + book.autor);
+          return Array.prototype.slice.call(grid.querySelectorAll('[data-book-id]')).find(function (card) {
+            return card.getAttribute('data-book-id') === bookId;
+          }) || null;
+        },
         preload: hydrateImages
       };
 
@@ -746,10 +885,10 @@
 
       window.addEventListener('resize', function () {
         var nextPageSize = getBatchSize();
-        if (nextPageSize === pageSize) return;
-        var firstVisibleIndex = currentPage * pageSize;
-        pageSize = nextPageSize;
-        renderPage(Math.floor(firstVisibleIndex / pageSize), false);
+        if (nextPageSize === batchSize) return;
+        var firstVisibleIndex = currentPage * batchSize;
+        batchSize = nextPageSize;
+        renderPage(Math.floor(firstVisibleIndex / batchSize));
       });
     });
   }
@@ -760,27 +899,69 @@
     var terms = q.split(/\s+/).filter(Boolean);
     var out = [];
 
+    var authorMap = {};
     data.secciones.forEach(function (sec) {
-      sec.libros.forEach(function (libro, index) {
-        var hay = normalizeText((libro.titulo || '') + ' ' + (libro.autor || '') + ' ' + (sec.nombre || ''));
-        var match = terms.every(function (t) { return hay.indexOf(t) !== -1; });
-        if (match) {
+      sec.libros.forEach(function (libro) {
+        var author = String(libro.autor || '').trim();
+        if (!author) return;
+        var normalizedAuthor = normalizeText(author);
+        var authorMatch = terms.every(function (term) { return normalizedAuthor.indexOf(term) !== -1; });
+        if (authorMatch && !authorMap[normalizedAuthor]) {
+          authorMap[normalizedAuthor] = true;
           out.push({
-            id: slug(sec.id + '-' + libro.titulo + '-' + libro.autor),
-            titulo: libro.titulo,
-            sectionId: sec.id,
-            pageIndex: Math.floor(index / getBatchSize())
+            type: 'author',
+            autor: author,
+            titulo: author
           });
         }
       });
     });
 
+    data.secciones.forEach(function (sec) {
+      sec.libros.forEach(function (libro, index) {
+        var hay = normalizeText((libro.titulo || '') + ' ' + (libro.autor || '') + ' ' + (sec.nombre || ''));
+        var match = terms.every(function (t) { return hay.indexOf(t) !== -1; });
+        if (match) {
+          var normalizedTitle = normalizeText(libro.titulo || '');
+          var titleMatch = terms.every(function (term) { return normalizedTitle.indexOf(term) !== -1; });
+          var sectionEl = document.getElementById('section-' + sec.id);
+          var header = document.querySelector('.topbar');
+          var anchorY = header ? header.getBoundingClientRect().bottom + 48 : 48;
+          var sectionDistance = sectionEl
+            ? Math.abs(sectionEl.getBoundingClientRect().top - anchorY)
+            : Number.MAX_VALUE;
+          out.push({
+            type: 'book',
+            id: slug(sec.id + '-' + libro.titulo + '-' + libro.autor),
+            titulo: libro.titulo,
+            autor: libro.autor,
+            sectionId: sec.id,
+            bookIndex: index,
+            relevance: titleMatch ? 0 : 1,
+            sectionDistance: sectionDistance
+          });
+        }
+      });
+    });
+
+    out.sort(function (a, b) {
+      if (a.type !== b.type) return a.type === 'author' ? -1 : 1;
+      if (a.type === 'book' && a.relevance !== b.relevance) return a.relevance - b.relevance;
+      if (a.type === 'book' && a.sectionDistance !== b.sectionDistance) return a.sectionDistance - b.sectionDistance;
+      return 0;
+    });
+
     var seen = {};
-    return out.filter(function (item) {
-      if (seen[item.id]) return false;
-      seen[item.id] = true;
+    var unique = out.filter(function (item) {
+      var key = item.type === 'author'
+        ? 'author:' + normalizeText(item.autor)
+        : 'book:' + normalizeText(item.titulo) + '|' + normalizeText(item.autor);
+      if (seen[key]) return false;
+      seen[key] = true;
       return true;
-    }).slice(0, 8);
+    });
+
+    return unique.slice(0, 8);
   }
 
   function renderSuggestions(query) {
@@ -801,8 +982,15 @@
     }
 
     box.innerHTML = items.map(function (item, idx) {
+      if (item.type === 'author') {
+        return (
+          '<button type="button" class="suggestion-item suggestion-item--simple suggestion-author" role="option" data-suggest-author="' + escapeHtml(item.autor) + '" data-index="' + idx + '">' +
+            '<span class="suggestion-title">' + escapeHtml(item.autor) + '</span>' +
+          '</button>'
+        );
+      }
       return (
-        '<button type="button" class="suggestion-item suggestion-item--simple" role="option" data-suggest-id="' + escapeHtml(item.id) + '" data-suggest-title="' + escapeHtml(item.titulo) + '" data-suggest-section="' + escapeHtml(item.sectionId) + '" data-suggest-page="' + item.pageIndex + '" data-index="' + idx + '">' +
+        '<button type="button" class="suggestion-item suggestion-item--simple" role="option" data-suggest-id="' + escapeHtml(item.id) + '" data-suggest-title="' + escapeHtml(item.titulo) + '" data-suggest-book-author="' + escapeHtml(item.autor) + '" data-suggest-section="' + escapeHtml(item.sectionId) + '" data-book-index="' + item.bookIndex + '" data-index="' + idx + '">' +
           '<span class="suggestion-title">' + escapeHtml(item.titulo) + '</span>' +
         '</button>'
       );
@@ -816,36 +1004,23 @@
   }
 
   function goToBookSuggestion(item) {
-    if (!item) return;
-    var sectionId = item.sectionId;
-    var pageIndex = item.pageIndex || 0;
-    var title = item.titulo || '';
+    if (!item || !item.autor) return;
+    var selectedEntry = filterCatalogByAuthor(item.autor, item);
+    if (!selectedEntry) return;
 
-    // Ir a la sección
-    var sectionEl = document.getElementById('section-' + sectionId);
+    var sectionEl = document.getElementById('section-' + selectedEntry.sectionId);
+    var ctrl = bookControllers[selectedEntry.sectionId];
+    var found = ctrl && typeof ctrl.reveal === 'function'
+      ? ctrl.reveal(selectedEntry.bookIndex)
+      : null;
     if (sectionEl) sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-
-    // Mostrar el grupo de libros que contiene el resultado.
-    var ctrl = bookControllers[sectionId];
-    if (ctrl && typeof ctrl.goTo === 'function') {
-      ctrl.goTo(pageIndex);
-    }
-
-    // Resaltar la tarjeta del libro
-    setTimeout(function () {
-      var norm = normalizeText(title);
-      var cards = catalogRoot.querySelectorAll('.product-card');
-      var found = null;
-      for (var i = 0; i < cards.length; i++) {
-        var t = cards[i].querySelector('.product-title');
-        if (t && normalizeText(t.textContent) === norm) { found = cards[i]; break; }
-      }
-      if (found) {
+    if (found) {
+      setTimeout(function () {
         found.scrollIntoView({ behavior: 'smooth', block: 'center' });
         found.classList.add('is-highlighted');
         setTimeout(function () { found.classList.remove('is-highlighted'); }, 1600);
-      }
-    }, 140);
+      }, 180);
+    }
   }
 
   function setupSearch() {
@@ -859,6 +1034,7 @@
     input.addEventListener('input', function () {
       clearTimeout(timer);
       var val = input.value || '';
+      if (activeAuthor || activeCategoryId) resetSearchFilter();
       timer = setTimeout(function () {
         renderSuggestions(val);
         if (clearBtn) clearBtn.classList.toggle('show', val.trim().length > 0);
@@ -889,9 +1065,15 @@
           var items = getSuggestions(input.value || '');
           if (items.length === 1) {
             e.preventDefault();
-            input.value = items[0].titulo;
             closeSuggestions();
-            goToBookSuggestion(items[0]);
+            if (items[0].type === 'author') {
+              input.value = items[0].autor;
+              filterCatalogByAuthor(items[0].autor);
+              catalogRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } else {
+              input.value = items[0].titulo;
+              goToBookSuggestion(items[0]);
+            }
           } else {
             closeSuggestions();
           }
@@ -915,6 +1097,7 @@
     if (clearBtn) {
       clearBtn.addEventListener('click', function () {
         input.value = '';
+        resetSearchFilter();
         closeSuggestions();
         clearBtn.classList.remove('show');
         updateSearchStatus('Escribe para buscar un libro');
@@ -927,14 +1110,29 @@
         var itemEl = e.target.closest('.suggestion-item');
         if (!itemEl) return;
         e.preventDefault();
+        var author = itemEl.getAttribute('data-suggest-author') || '';
+        if (author) {
+          input.value = author;
+          if (clearBtn) clearBtn.classList.toggle('show', true);
+          closeSuggestions();
+          filterCatalogByAuthor(author);
+          catalogRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
         var title = itemEl.getAttribute('data-suggest-title') || '';
+        var bookAuthor = itemEl.getAttribute('data-suggest-book-author') || '';
         var sectionId = itemEl.getAttribute('data-suggest-section') || '';
-        var pageIndex = parseInt(itemEl.getAttribute('data-suggest-page'), 10) || 0;
+        var bookIndex = parseInt(itemEl.getAttribute('data-book-index'), 10);
         input.value = title;
         if (clearBtn) clearBtn.classList.toggle('show', title.trim().length > 0);
         closeSuggestions();
         updateSearchStatus('Mostrando: ' + title);
-        goToBookSuggestion({ titulo: title, sectionId: sectionId, pageIndex: pageIndex });
+        goToBookSuggestion({
+          titulo: title,
+          autor: bookAuthor,
+          sectionId: sectionId,
+          bookIndex: isNaN(bookIndex) ? 0 : bookIndex
+        });
       });
     }
 
@@ -945,7 +1143,7 @@
   }
 
   function setupMenu() {
-    // Menú hamburguesa desactivado: las categorías se muestran como fila deslizable.
+    // Menú hamburguesa desactivado; las categorías se eligen desde el desplegable.
   }
 
   function setupBarriosList() {
@@ -1040,47 +1238,22 @@
     });
   }
 
-  function setupCategoryArrows() {
-    var nav = document.getElementById('mainNav');
-    var prev = document.getElementById('categoryPrev');
-    var next = document.getElementById('categoryNext');
-    if (!nav || !prev || !next) return;
-
-    function updateCategoryArrows() {
-      var maxScroll = nav.scrollWidth - nav.clientWidth;
-      prev.disabled = nav.scrollLeft <= 2;
-      next.disabled = maxScroll <= 2 || nav.scrollLeft >= maxScroll - 2;
-    }
-
-    function scrollCategories(direction) {
-      var amount = Math.max(180, Math.floor(nav.clientWidth * 0.75));
-      nav.scrollBy({ left: amount * direction, behavior: 'smooth' });
-    }
-
-    prev.addEventListener('click', function () { scrollCategories(-1); });
-    next.addEventListener('click', function () { scrollCategories(1); });
-    nav.addEventListener('scroll', updateCategoryArrows, { passive: true });
-    window.addEventListener('resize', updateCategoryArrows);
-
-    updateCategoryArrows();
-    requestAnimationFrame(updateCategoryArrows);
-  }
-
   function setupActiveSectionNav() {
     var nav = document.getElementById('mainNav');
     if (!nav) return;
 
+    var allButton = document.getElementById('showAllCategories');
+    var dropdown = document.getElementById('categoryDropdown');
     var links = Array.prototype.slice.call(nav.querySelectorAll('.nav-link'));
     var sections = data.secciones.map(function (section) {
       return {
         id: section.id,
-        element: document.getElementById('section-' + section.id),
         link: links.find(function (link) {
           return link.getAttribute('href') === '#section-' + section.id;
         })
       };
     }).filter(function (section) {
-      return section.element && section.link;
+      return section.link;
     });
 
     var activeId = null;
@@ -1096,31 +1269,26 @@
         if (active) item.link.setAttribute('aria-current', 'location');
         else item.link.removeAttribute('aria-current');
       });
-
-      var navRect = nav.getBoundingClientRect();
-      var linkRect = section.link.getBoundingClientRect();
-      if (linkRect.left < navRect.left || linkRect.right > navRect.right) {
-        nav.scrollBy({
-          left: linkRect.left < navRect.left
-            ? linkRect.left - navRect.left - 12
-            : linkRect.right - navRect.right + 12,
-          behavior: 'smooth'
-        });
-      }
     }
 
     function updateActiveSection() {
       scheduled = false;
+      if (activeCategoryId || activeAuthor) return;
       var header = document.querySelector('.topbar');
       var activationLine = (header ? header.getBoundingClientRect().bottom : 0) + 96;
-      var current = sections[0];
+      var visibleSections = sections.filter(function (section) {
+        return document.getElementById('section-' + section.id);
+      });
+      if (!visibleSections.length) return;
+      var current = visibleSections[0];
 
-      sections.forEach(function (section) {
-        if (section.element.getBoundingClientRect().top <= activationLine) current = section;
+      visibleSections.forEach(function (section) {
+        var element = document.getElementById('section-' + section.id);
+        if (element && element.getBoundingClientRect().top <= activationLine) current = section;
       });
 
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-        current = sections[sections.length - 1];
+        current = visibleSections[visibleSections.length - 1];
       }
 
       setActive(current);
@@ -1132,11 +1300,37 @@
       requestAnimationFrame(updateActiveSection);
     }
 
+    if (allButton) {
+      allButton.addEventListener('click', function () {
+        applyCategoryFilter('all');
+        if (dropdown) dropdown.open = false;
+        catalogRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
     nav.addEventListener('click', function (event) {
       var link = event.target.closest('.nav-link');
       if (!link) return;
+      event.preventDefault();
+      var categoryId = link.getAttribute('data-category-id');
+      if (categoryId) {
+        applyCategoryFilter(categoryId);
+        if (dropdown) dropdown.open = false;
+        var target = categoryId !== 'all' && window.matchMedia('(max-width: 680px)').matches
+          ? document.querySelector('#section-' + categoryId + ' .products-grid')
+          : catalogRoot;
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       var selected = sections.find(function (section) { return section.link === link; });
       setActive(selected);
+    });
+
+    document.addEventListener('click', function (event) {
+      if (dropdown && !dropdown.contains(event.target)) dropdown.open = false;
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && dropdown) dropdown.open = false;
     });
 
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
@@ -1154,7 +1348,6 @@
   setupCartUI();
   setupMenu();
   setupBarriosList();
-  setupCategoryArrows();
   setupActiveSectionNav();
   setupSearch();
   syncCartUI();
