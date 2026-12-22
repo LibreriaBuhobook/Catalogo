@@ -1066,6 +1066,84 @@
     requestAnimationFrame(updateCategoryArrows);
   }
 
+  function setupActiveSectionNav() {
+    var nav = document.getElementById('mainNav');
+    if (!nav) return;
+
+    var links = Array.prototype.slice.call(nav.querySelectorAll('.nav-link'));
+    var sections = data.secciones.map(function (section) {
+      return {
+        id: section.id,
+        element: document.getElementById('section-' + section.id),
+        link: links.find(function (link) {
+          return link.getAttribute('href') === '#section-' + section.id;
+        })
+      };
+    }).filter(function (section) {
+      return section.element && section.link;
+    });
+
+    var activeId = null;
+    var scheduled = false;
+
+    function setActive(section) {
+      if (!section || section.id === activeId) return;
+      activeId = section.id;
+
+      sections.forEach(function (item) {
+        var active = item.id === activeId;
+        item.link.classList.toggle('is-active', active);
+        if (active) item.link.setAttribute('aria-current', 'location');
+        else item.link.removeAttribute('aria-current');
+      });
+
+      var navRect = nav.getBoundingClientRect();
+      var linkRect = section.link.getBoundingClientRect();
+      if (linkRect.left < navRect.left || linkRect.right > navRect.right) {
+        nav.scrollBy({
+          left: linkRect.left < navRect.left
+            ? linkRect.left - navRect.left - 12
+            : linkRect.right - navRect.right + 12,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function updateActiveSection() {
+      scheduled = false;
+      var header = document.querySelector('.topbar');
+      var activationLine = (header ? header.getBoundingClientRect().bottom : 0) + 96;
+      var current = sections[0];
+
+      sections.forEach(function (section) {
+        if (section.element.getBoundingClientRect().top <= activationLine) current = section;
+      });
+
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        current = sections[sections.length - 1];
+      }
+
+      setActive(current);
+    }
+
+    function scheduleUpdate() {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(updateActiveSection);
+    }
+
+    nav.addEventListener('click', function (event) {
+      var link = event.target.closest('.nav-link');
+      if (!link) return;
+      var selected = sections.find(function (section) { return section.link === link; });
+      setActive(selected);
+    });
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    updateActiveSection();
+  }
+
   // Init
   loadCart();
   renderNav();
@@ -1077,6 +1155,7 @@
   setupMenu();
   setupBarriosList();
   setupCategoryArrows();
+  setupActiveSectionNav();
   setupSearch();
   syncCartUI();
   updateSearchStatus("Escribe para buscar un libro");

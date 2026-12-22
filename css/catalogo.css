@@ -2516,3 +2516,14 @@ body.image-open { overflow: hidden; }
   .product-card, .pagination-controls .page-arrow { transition: none; }
 }
 
+.topbar .nav-link.is-active {
+  color: var(--orange-dark);
+  background: #fff;
+  border-color: rgba(255,255,255,.9);
+  box-shadow: 0 4px 12px rgba(45,20,10,.16);
+}
+.topbar .nav-link.is-active:hover {
+  color: var(--orange-dark);
+  background: #fff;
+}
+
