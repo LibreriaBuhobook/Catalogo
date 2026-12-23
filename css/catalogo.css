@@ -259,7 +259,7 @@ p, h1, h2, h3, h4 { margin: 0; }
 .bestseller-cover img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .bestseller-cover:hover {
   transform: translateY(-4px);
@@ -842,7 +842,7 @@ body.cart-open { overflow: hidden; }
 .cart-item-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   border-radius: 9px;
   display: block;
@@ -2022,7 +2022,7 @@ body.image-open { overflow: hidden; }
     border-radius: 10px;
     box-shadow: 0 4px 10px rgba(77,43,22,.12);
   }
-  .product-cover .cover-real { object-fit: cover; border-radius: 9px; }
+  .product-cover .cover-real { object-fit: contain; border-radius: 9px; }
   .product-info { min-width: 0; padding: 7px 2px 2px; gap: 5px; }
   .product-author, .price-label { display: none; }
   .product-title { min-height: 2.4em; font-size: .86rem; line-height: 1.22; }
